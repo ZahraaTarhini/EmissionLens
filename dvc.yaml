@@ -1,0 +1,9 @@
+stages:
+  prepare:
+    cmd: python -m ml.prepare_data
+    deps:
+      - data/raw
+      - ml/prepare_data.py
+      - common/contract.py
+    outs:
+      - data/processed

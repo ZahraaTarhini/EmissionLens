@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+data/raw
+data/processed
+mlruns/
+mlflow.db
+testmodel/
+artifacts/
+.pytest_cache/
+.ruff_cache/
+
+.env.*
+!.env.example

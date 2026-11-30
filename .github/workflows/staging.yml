@@ -1,0 +1,11 @@
+name: Staging release candidate
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  contents: read
+
+jobs:
+  release-candidate:
+    uses: ./.github/workflows/ci.yml
