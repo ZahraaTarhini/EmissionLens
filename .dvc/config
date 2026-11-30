@@ -1,0 +1,6 @@
+[core]
+    remote = azure
+
+['remote "azure"']
+    url = azure://dvc/emissionlens-data
+    account_name = wut2026
