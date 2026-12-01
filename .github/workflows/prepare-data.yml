@@ -9,7 +9,7 @@ on:
     paths-ignore:
       - 'dvc.lock'
 
-permisson:
+permissions:
   workflow_dispatch:ions:
   contents: write
 
