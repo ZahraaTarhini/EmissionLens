@@ -3,8 +3,14 @@ name: Prepare and Version Dataset
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - 'dvc.lock'
 
-permissions:
+permisson:
+  workflow_dispatch:ions:
   contents: write
 
 concurrency:
