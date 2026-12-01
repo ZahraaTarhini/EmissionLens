@@ -1,4 +1,3 @@
-
 name: Prepare and Version Dataset
 
 on:
@@ -10,7 +9,6 @@ on:
       - 'dvc.lock'
 
 permissions:
-  workflow_dispatch:ions:
   contents: write
 
 concurrency:
