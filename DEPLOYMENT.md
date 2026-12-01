@@ -1,18 +1,46 @@
 # Deployment, recovery and twelve-factor mapping
 
 ## One-time setup
+
 1. **Branches:** create `dev`, `staging`, `main`; protect all three, require the `test`, `lint`, `docker` checks and one review.
+
 2. **DVC + Azure Blob:**
+
+   EmissionLens uses DVC pipeline stages to download and prepare the dataset. The pipeline is defined in `dvc.yaml`, and `dvc.lock` records the exact dependency and output hashes.
+
+   **Azure remote configuration:**
+   - Storage account: `wut2026`
+   - Container: `dvc`
+   - Remote: `azure://dvc/emissionlens-data`
+   - Authentication: SAS token through the `AZURE_STORAGE_SAS_TOKEN` environment variable.
+
+   GitHub Actions stores the token as the `AZURE_SAS_TOKEN` repository secret and exposes it to DVC as `AZURE_STORAGE_SAS_TOKEN`. Never commit the token or any credentials.
+
+   **Reproduce the dataset:**
+
    ```bash
-   dvc remote add -d azure azure://<container>/emissionlens
-   dvc remote modify --local azure connection_string "$AZURE_STORAGE_CONNECTION_STRING"
-   dvc add data/raw && git add data/raw.dvc dvc.yaml dvc.lock && dvc push
+   pip install -r requirements-ml.txt
+   dvc pull
    ```
-   Commit `.dvc` pointers and `.dvc/config` only. Never commit raw data or credentials.
-3. **MLflow on DagsHub:** set `MLFLOW_TRACKING_URI`, username and token as GitHub secrets and Render env vars.
-4. **Render:** create an *image-backed* web service from `docker.io/<user>/emissionlens:latest`; set the env vars from `.env.example`
-   (`AUTH_ENABLED=true`, `SESSION_HTTPS_ONLY=true`, `SESSION_SECRET`, `AUTH_USERS`, `API_KEY`). Copy the deploy hook URL (with `?key=...`) to `RENDER_DEPLOY_HOOK_URL`.
-   Render provides `PORT`; the container binds to it.
+
+   **Regenerate the dataset:**
+
+   ```bash
+   dvc repro
+   ```
+
+   **Upload generated outputs to Azure:**
+
+   ```bash
+   dvc push
+   ```
+
+   Commit `dvc.yaml`, `dvc.lock`, and `.dvc/config` to Git. The raw and processed dataset contents remain in Azure Blob Storage, managed by DVC.
+
+3. **MLflow on DagsHub:** set `MLFLOW_TRACKING_URI`, username and token as GitHub secrets and Render environment variables.
+
+4. **Render:** create an *image-backed* web service from `docker.io/<user>/emissionlens:latest`; set the environment variables from `.env.example` (`AUTH_ENABLED=true`, `SESSION_HTTPS_ONLY=true`, `SESSION_SECRET`, `AUTH_USERS`, `API_KEY`). Copy the deploy hook URL (with `?key=...`) to `RENDER_DEPLOY_HOOK_URL`. Render provides `PORT`; the container binds to it.
+
 5. Create users: `python scripts/hash_password.py '<password>'`, then `AUTH_USERS=admin:<hash>:admin,guest:<hash>:operator`.
 
 ## Release identity
