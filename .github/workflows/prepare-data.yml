@@ -1,0 +1,81 @@
+
+name: Prepare and Version Dataset
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+    paths-ignore:
+      - 'dvc.lock'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: emissionlens-data-preparation
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+
+    env:
+      AZURE_STORAGE_SAS_TOKEN: ${{ secrets.AZURE_SAS_TOKEN }}
+
+    steps:
+      - name: Check out dev
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ml.txt
+
+      - name: Install ML and DVC dependencies
+        run: python -m pip install -r requirements-ml.txt
+
+      - name: Download and prepare datasets
+        run: |
+          dvc repro
+          python -m ml.validate --dataset-version v1
+          python -m ml.validate --dataset-version v2
+
+      - name: Upload dataset files to Azure
+        run: dvc push
+
+      - name: Create DVC update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/update-dvc-lock
+          base: dev
+          delete-branch: false
+          commit-message: "Record prepared dataset versions in DVC"
+          title: "chore: update prepared dataset versions"
+          body: |
+            ## Summary
+            - Update DVC metadata after dataset preparation.
+            - Keep the prepared dataset files in Azure DVC storage.
+
+            ## Validation
+            - DVC pipeline completed.
+            - v1 and v2 dataset validation passed.
+            - Dataset files uploaded to Azure.
+
+            Please review the changes and merge after CI passes.
+          add-paths: |
+            dvc.lock
+
+      - name: Show dataset audit
+        if: always()
+        run: |
+          if [ -f data/processed/audit.json ]; then
+            cat data/processed/audit.json >> "$GITHUB_STEP_SUMMARY"
+          fi

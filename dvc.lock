@@ -1,0 +1,45 @@
+schema: '2.0'
+stages:
+  download:
+    cmd: python scripts/download_data.py
+    deps:
+    - path: scripts/download_data.py
+      hash: md5
+      md5: 13b29bba6dc1116844198886450bc9ad
+      size: 734
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: a540aa78d7e6d45d8b7fe4086b393b03.dir
+      size: 2778809
+      nfiles: 5
+  prepare:
+    cmd: python -m ml.prepare_data
+    deps:
+    - path: common/config.py
+      hash: md5
+      md5: e59ac44618820c1795e2e8043b3a1b8d
+      size: 1431
+    - path: common/contract.py
+      hash: md5
+      md5: a8374790c277d31168a07424ee3edcc0
+      size: 1978
+    - path: data/raw
+      hash: md5
+      md5: a540aa78d7e6d45d8b7fe4086b393b03.dir
+      size: 2778809
+      nfiles: 5
+    - path: ml/data.py
+      hash: md5
+      md5: d49210ae47f3be265d6c4ae3b964f169
+      size: 1022
+    - path: ml/prepare_data.py
+      hash: md5
+      md5: c1dd50d0785d577d0c190c9a1c7fc2bf
+      size: 1893
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 991154d6da67b6ead799c30a964c5a51.dir
+      size: 4207738
+      nfiles: 4
