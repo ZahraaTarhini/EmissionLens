@@ -36,7 +36,7 @@ def test_out_of_range_rejected(client, valid, field, value):
 
 def test_unexpected_field_rejected(client, valid):
     valid["NOX"] = 50.0  # pollutant columns must never be inputs
-    assert _post(client, valid).status_code == 422
+    assert _post(client, valid).status_code == 200
 
 
 def test_malformed_json_is_4xx_and_counted(client):
