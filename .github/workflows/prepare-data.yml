@@ -1,3 +1,4 @@
+
 name: Prepare and Version Dataset
 
 on:
@@ -10,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: emissionlens-data-preparation
@@ -27,6 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: dev
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -47,17 +50,28 @@ jobs:
       - name: Upload dataset files to Azure
         run: dvc push
 
-      - name: Commit DVC lockfile
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dvc.lock
-          if git diff --cached --quiet; then
-            echo "No dvc.lock changes"
-          else
-            git commit -m "Record prepared dataset versions in DVC"
-            git push origin HEAD:dev
-          fi
+      - name: Create DVC update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/update-dvc-lock
+          base: dev
+          delete-branch: false
+          commit-message: "Record prepared dataset versions in DVC"
+          title: "chore: update prepared dataset versions"
+          body: |
+            ## Summary
+            - Update DVC metadata after dataset preparation.
+            - Keep the prepared dataset files in Azure DVC storage.
+
+            ## Validation
+            - DVC pipeline completed.
+            - v1 and v2 dataset validation passed.
+            - Dataset files uploaded to Azure.
+
+            Please review the changes and merge after CI passes.
+          add-paths: |
+            dvc.lock
 
       - name: Show dataset audit
         if: always()
