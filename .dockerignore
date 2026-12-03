@@ -5,14 +5,15 @@ data
 ml
 tests
 scripts
-monitoring
 artifacts
 testmodel
 mlruns
 *.md
 .env
+.env.*
+.dvc
 __pycache__
 .pytest_cache
 .ruff_cache
-docker-compose.yml
 dvc.yaml
+dvc.lock
