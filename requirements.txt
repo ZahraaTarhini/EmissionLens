@@ -1,5 +1,6 @@
 # Runtime dependencies for the current synthetic smoke image
-fastapi==0.115.0
+fastapi==0.165.0
+starlette==1.10.0
 uvicorn[standard]==0.30.6
 pydantic==2.9.2
 joblib==1.4.2
