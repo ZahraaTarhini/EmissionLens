@@ -11,6 +11,7 @@ import pandas as pd
 from mlflow.models import infer_signature
 
 from common.config import FEATURES, TARGET
+from ml.drift import build_model_reference_profile
 from ml.evaluate import calculate_metrics, predict_co
 from ml.promotion import decide_promotion
 from ml.train import fit_model, load_policy
@@ -55,14 +56,30 @@ def track_training(
 
         mlflow.log_params(policy["model"]["params"])
 
-        # 2. Train the model.
+        # 2. Generate the model-linked monitoring reference profile.
+        # Use training observations only to prevent evaluation leakage.
+        reference_profile = build_model_reference_profile(
+            train,
+            dataset_version=dataset_version,
+            dvc_hash=dvc_hash,
+            source_run_id=run.info.run_id,
+            training_git_sha=git_sha,
+            profile_git_sha=git_sha,
+        )
+
+        mlflow.log_dict(
+            reference_profile,
+            "reference_profile.json",
+        )
+
+        # 3. Train the model.
         start = perf_counter()
 
         model = fit_model(train, policy)
 
         training_time = perf_counter() - start
 
-        # 3. Evaluate the model.
+        # 4. Evaluate the model.
         predictions = predict_co(model, evaluation)
 
         metrics = calculate_metrics(
@@ -76,7 +93,7 @@ def track_training(
             training_time,
         )
 
-        # 4. Apply quality gates.
+        # 5. Apply quality gates.
         decision = decide_promotion(
             metrics["rmse"],
             champion_rmse,
@@ -96,7 +113,7 @@ def track_training(
                 decision.improvement_pct,
             )
 
-        # 5. Save evaluation artifacts.
+        # 6. Save evaluation artifacts.
         results = pd.DataFrame({
             "actual_co": evaluation[TARGET].to_numpy(),
             "predicted_co": predictions,
@@ -118,7 +135,7 @@ def track_training(
                 artifact_path="evaluation",
             )
 
-        # 6. Define the model's input/output contract.
+        # 7. Define the model's input/output contract.
         input_example = (
             train[FEATURES]
             .head(5)
@@ -142,7 +159,7 @@ def track_training(
             ]
         ]
 
-        # 7. Save the trained model.
+        # 8. Save the trained model.
         model_info = mlflow.sklearn.log_model(
             model,
             name="model",
