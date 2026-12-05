@@ -190,17 +190,9 @@ def build_model_reference_profile(
 def calculate_drift(reference_profile, observations):
     """Compare recent observations with fixed training distributions."""
 
-    if (
-        reference_profile.get("schema_version")
-        != PROFILE_SCHEMA_VERSION
-    ):
-        raise ValueError("Unsupported profile schema")
-
-    if reference_profile.get("feature_order") != list(FEATURES):
-        raise ValueError("Reference feature order mismatch")
-
-    if reference_profile.get("threshold") != DRIFT_THRESHOLD:
-        raise ValueError("Reference threshold mismatch")
+    validated = validate_reference_profile(
+        reference_profile
+    )
 
     results = {}
 
@@ -210,10 +202,8 @@ def calculate_drift(reference_profile, observations):
             feature,
         )
 
-        reference = reference_profile["features"][feature]
-
         minimum, maximum, cuts, expected = (
-            _validate_feature_profile(reference)
+            validated[feature]
         )
 
         observed = _distribution(
@@ -245,3 +235,32 @@ def calculate_drift(reference_profile, observations):
         }
 
     return results
+def validate_reference_profile(reference_profile):
+    """Validate the complete reference profile structure."""
+
+    if (
+        reference_profile.get("schema_version")
+        != PROFILE_SCHEMA_VERSION
+    ):
+        raise ValueError("Unsupported profile schema")
+
+    if reference_profile.get("feature_order") != list(FEATURES):
+        raise ValueError("Reference feature order mismatch")
+
+    if reference_profile.get("threshold") != DRIFT_THRESHOLD:
+        raise ValueError("Reference threshold mismatch")
+
+    references = reference_profile.get("features")
+
+    if (
+        not isinstance(references, dict)
+        or set(references) != set(FEATURES)
+    ):
+        raise ValueError("Reference features mismatch")
+
+    return {
+        feature: _validate_feature_profile(
+            references[feature]
+        )
+        for feature in FEATURES
+    }
