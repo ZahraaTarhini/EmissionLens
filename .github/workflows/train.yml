@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: emissionlens-release
+  group: production-model-and-deployment
   cancel-in-progress: false
 
 jobs:
