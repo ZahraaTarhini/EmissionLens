@@ -1,3 +1,5 @@
+# Builds the EmissionLens runtime image, including the backend,
+# frontend, shared configuration and representative sample input.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -13,6 +15,7 @@ RUN pip install -r requirements.txt
 
 COPY app ./app
 COPY common ./common
+COPY samples ./samples
 
 USER appuser
 EXPOSE 8000

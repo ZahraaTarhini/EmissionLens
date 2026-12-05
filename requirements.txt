@@ -1,4 +1,4 @@
-# Runtime dependencies for the current synthetic smoke image
+# Runtime dependencies for the EmissionLens application
 fastapi==0.165.0
 starlette==1.10.0
 uvicorn[standard]==0.30.6
@@ -7,3 +7,4 @@ joblib==1.4.2
 numpy==2.1.1
 pandas==2.2.3
 scikit-learn==1.5.2
+Jinja2==3.1.6

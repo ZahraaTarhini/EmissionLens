@@ -2,7 +2,107 @@
 
 EmissionLens is an academic MLOps project for estimating industrial gas-turbine carbon monoxide (CO) emissions. It uses the UCI Gas Turbine CO and NOx Emission dataset (dataset 551, CC BY 4.0).
 
-This branch contains the data, Docker and CI foundation. The current container serves a temporary synthetic fixture for local and PR verification. The production website, approved model lifecycle and HTTPS URL are pending.
+The application includes a FastAPI backend and an integrated HTML, CSS and JavaScript frontend for predicting CO concentration.
+
+The website, input validation, prediction endpoints and Docker container have been verified locally using a synthetic test model. Integration with the approved MLflow champion, automated application tests and production deployment remain pending.
+
+## Application architecture
+
+EmissionLens uses an integrated architecture in which FastAPI serves both the website and the prediction API.
+
+- `app/main.py`: API endpoints, application startup and frontend integration.
+- `app/schemas.py`: Input validation using Pydantic.
+- `app/model_loader.py`: Synthetic test model and MLflow champion loading.
+- `app/predictor.py`: CO prediction logic.
+- `app/templates/index.html`: Website structure.
+- `app/static/style.css`: Website design.
+- `app/static/script.js`: Frontend functionality and HTTP communication.
+- `samples/valid_input.json`: Representative sample measurements.
+
+The application loads its model at startup and reports the actual loaded model version.
+
+## Run the application locally
+
+Use Python 3.12 and activate the project's virtual environment.
+
+Install the runtime dependencies:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Generate a synthetic model for local testing:
+
+```powershell
+python -m ml.synthetic --out testmodel --version test-1
+```
+
+Configure the test environment in PowerShell:
+
+```powershell
+$env:APP_ENV="test"
+$env:LOCAL_MODEL_DIR="testmodel"
+```
+
+Start the application:
+
+```powershell
+python -m uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000/ in a browser.
+
+Click **Load Sample** to populate the nine measurement fields, then click **Predict CO** to display the estimated concentration and loaded model version.
+
+The synthetic model is intended exclusively for testing and must not be used in production.
+
+## API endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/` | Prediction website |
+| GET | `/health` | Application liveness |
+| GET | `/ready` | Model readiness |
+| GET | `/model-info` | Loaded model source and version |
+| POST | `/predict` | CO prediction |
+| GET | `/docs` | Interactive Swagger API documentation |
+
+Invalid measurements are rejected with validation errors. If the model cannot be loaded, readiness and valid prediction requests return HTTP 503.
+
+## Representative sample input
+
+The website uses the measurements stored in `samples/valid_input.json`:
+
+```json
+{
+  "AT": 4.5878,
+  "AP": 1018.7,
+  "AH": 83.675,
+  "AFDP": 3.5758,
+  "GTEP": 23.979,
+  "TIT": 1086.2,
+  "TAT": 549.83,
+  "TEY": 134.67,
+  "CDP": 11.898
+}
+```
+
+## Application verification status
+
+The following checks have passed locally:
+
+- Frontend and backend integration.
+- Input validation and prediction.
+- Model version reporting.
+- Model-unavailable error handling.
+- Docker image build and container execution.
+- HTTP container smoke test.
+- Ruff code quality checks.
+- Bandit security scan at medium and high severity.
+- All 26 existing automated tests.
+
+Production MLflow champion verification remains pending. The current application verification uses the synthetic test model, version `test-1`.
+
 
 ## Local CI checks
 
