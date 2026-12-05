@@ -157,7 +157,36 @@ def _validate_feature_profile(reference):
 
     return minimum, maximum, cuts, probabilities
 
+def build_model_reference_profile(
+    training,
+    *,
+    dataset_version,
+    dvc_hash,
+    source_run_id,
+    training_git_sha,
+    profile_git_sha,
+):
+    """Build a training profile with explicit model-run lineage."""
 
+    identities = {
+        "source_run_id": source_run_id,
+        "training_git_sha": training_git_sha,
+        "profile_git_sha": profile_git_sha,
+    }
+
+    for key, value in identities.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Missing profile identity: {key}")
+
+    profile = build_reference_profile(
+        training,
+        dataset_version=dataset_version,
+        dvc_hash=dvc_hash,
+    )
+
+    profile.update(identities)
+
+    return profile
 def calculate_drift(reference_profile, observations):
     """Compare recent observations with fixed training distributions."""
 

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import mlflow
 from mlflow import MlflowClient
 
-from ml.drift import build_reference_profile
+from ml.drift import build_model_reference_profile
 from ml.provenance import REVISION_DIR
 from ml.registry import resolve_champion
 from ml.train import load_release
@@ -53,19 +53,14 @@ def build_profile_for_run(
     # Validate the release, but use only the training observations.
     training, _ = load_release(dataset_version)
 
-    profile = build_reference_profile(
+    return build_model_reference_profile(
         training,
         dataset_version=dataset_version,
         dvc_hash=dataset_hash,
+        source_run_id=run_id,
+        training_git_sha=training_git_sha,
+        profile_git_sha=git_sha,
     )
-
-    profile.update({
-        "source_run_id": run_id,
-        "training_git_sha": training_git_sha,
-        "profile_git_sha": git_sha,
-    })
-
-    return profile
 
 
 def publish_reference_profile(client, run_id, profile):

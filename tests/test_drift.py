@@ -8,6 +8,7 @@ import pytest
 
 from common.config import FEATURES
 from ml.drift import (
+    build_model_reference_profile,
     build_reference_profile,
     calculate_drift,
 )
@@ -200,3 +201,56 @@ def test_reference_uses_only_input_features(training):
     )
 
     assert set(profile["features"]) == set(FEATURES)
+    
+def test_model_reference_preserves_lineage(training):
+    profile = build_model_reference_profile(
+        training,
+        dataset_version="v1",
+        dvc_hash="training-hash",
+        source_run_id="model-run",
+        training_git_sha="training-commit",
+        profile_git_sha="profile-commit",
+    )
+
+    assert profile["source_run_id"] == "model-run"
+    assert profile["training_git_sha"] == "training-commit"
+    assert profile["profile_git_sha"] == "profile-commit"
+    assert profile["dvc_hash"] == "training-hash"
+    assert profile["training_rows"] == 100
+
+    results = calculate_drift(profile, training)
+
+    for result in results.values():
+        assert result["total_variation"] == pytest.approx(0)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        "source_run_id",
+        "training_git_sha",
+        "profile_git_sha",
+    ],
+)
+def test_missing_model_lineage_is_rejected(
+    training,
+    missing,
+):
+    identities = {
+        "source_run_id": "model-run",
+        "training_git_sha": "training-commit",
+        "profile_git_sha": "profile-commit",
+    }
+
+    identities[missing] = ""
+
+    with pytest.raises(
+        ValueError,
+        match="Missing profile identity",
+    ):
+        build_model_reference_profile(
+            training,
+            dataset_version="v1",
+            dvc_hash="training-hash",
+            **identities,
+        )
