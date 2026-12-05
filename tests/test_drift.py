@@ -201,7 +201,7 @@ def test_reference_uses_only_input_features(training):
     )
 
     assert set(profile["features"]) == set(FEATURES)
-    
+
 def test_model_reference_preserves_lineage(training):
     profile = build_model_reference_profile(
         training,
